@@ -1,0 +1,138 @@
+services:
+  agent-leak-app:
+    build: .
+    container_name: agent-leak-app
+    ports:
+      - "15034:15034"
+    environment:
+      - AGENT_HOME=/app/agent_home
+      - AGENT_PORT=15034
+      - AGENT_UPLOAD_DIR=/app/agent_home/upload_files
+      - AGENT_KEY_PATH=/app/agent_home/api_keys
+      - AGENT_LOG_DIR=/app/agent_home/logs
+      - MEMORY_LIMIT=100
+      - CPU_MAX_OCCUPY=50
+      - MULTI_THREAD_ENABLE=0
+    volumes:
+      - ./logs:/app/logs
+      - ./reports:/app/reports
+    tty: true
+    stdin_open: true
+
+  # OOM 테스트용 (메모리 100MB) - 자동 실행
+  oom-test-100:
+    build: .
+    container_name: oom-test-100
+    environment:
+      - AGENT_HOME=/app/agent_home
+      - AGENT_PORT=15034
+      - AGENT_UPLOAD_DIR=/app/agent_home/upload_files
+      - AGENT_KEY_PATH=/app/agent_home/api_keys
+      - AGENT_LOG_DIR=/app/agent_home/logs
+      - MEMORY_LIMIT=100
+      - CPU_MAX_OCCUPY=50
+      - MULTI_THREAD_ENABLE=0
+    volumes:
+      - ./logs:/app/logs
+    command: ./agent-leak-app
+
+  # OOM 조치 테스트용 (메모리 300MB) - 자동 실행
+  oom-test-300:
+    build: .
+    container_name: oom-test-300
+    environment:
+      - AGENT_HOME=/app/agent_home
+      - AGENT_PORT=15034
+      - AGENT_UPLOAD_DIR=/app/agent_home/upload_files
+      - AGENT_KEY_PATH=/app/agent_home/api_keys
+      - AGENT_LOG_DIR=/app/agent_home/logs
+      - MEMORY_LIMIT=300
+      - CPU_MAX_OCCUPY=50
+      - MULTI_THREAD_ENABLE=0
+    volumes:
+      - ./logs:/app/logs
+    command: ./agent-leak-app
+
+  # CPU Spike 테스트용 (10%) - 자동 실행
+  cpu-test-10:
+    build: .
+    container_name: cpu-test-10
+    environment:
+      - AGENT_HOME=/app/agent_home
+      - AGENT_PORT=15034
+      - AGENT_UPLOAD_DIR=/app/agent_home/upload_files
+      - AGENT_KEY_PATH=/app/agent_home/api_keys
+      - AGENT_LOG_DIR=/app/agent_home/logs
+      - MEMORY_LIMIT=300
+      - CPU_MAX_OCCUPY=10
+      - MULTI_THREAD_ENABLE=0
+    volumes:
+      - ./logs:/app/logs
+    command: ./agent-leak-app
+
+  # CPU Spike 테스트용 (30%) - 자동 실행
+  cpu-test-30:
+    build: .
+    container_name: cpu-test-30
+    environment:
+      - AGENT_HOME=/app/agent_home
+      - AGENT_PORT=15034
+      - AGENT_UPLOAD_DIR=/app/agent_home/upload_files
+      - AGENT_KEY_PATH=/app/agent_home/api_keys
+      - AGENT_LOG_DIR=/app/agent_home/logs
+      - MEMORY_LIMIT=300
+      - CPU_MAX_OCCUPY=30
+      - MULTI_THREAD_ENABLE=0
+    volumes:
+      - ./logs:/app/logs
+    command: ./agent-leak-app
+
+  # Deadlock 재현용 - 자동 실행
+  deadlock-test:
+    build: .
+    container_name: deadlock-test
+    environment:
+      - AGENT_HOME=/app/agent_home
+      - AGENT_PORT=15034
+      - AGENT_UPLOAD_DIR=/app/agent_home/upload_files
+      - AGENT_KEY_PATH=/app/agent_home/api_keys
+      - AGENT_LOG_DIR=/app/agent_home/logs
+      - MEMORY_LIMIT=300
+      - CPU_MAX_OCCUPY=50
+      - MULTI_THREAD_ENABLE=1
+    volumes:
+      - ./logs:/app/logs
+    command: ./agent-leak-app
+
+  # Deadlock 회피용 - 자동 실행
+  no-deadlock-test:
+    build: .
+    container_name: no-deadlock-test
+    environment:
+      - AGENT_HOME=/app/agent_home
+      - AGENT_PORT=15034
+      - AGENT_UPLOAD_DIR=/app/agent_home/upload_files
+      - AGENT_KEY_PATH=/app/agent_home/api_keys
+      - AGENT_LOG_DIR=/app/agent_home/logs
+      - MEMORY_LIMIT=300
+      - CPU_MAX_OCCUPY=50
+      - MULTI_THREAD_ENABLE=0
+    volumes:
+      - ./logs:/app/logs
+    command: ./agent-leak-app
+
+  # 모니터링용 (메인 컨테이너에 붙어서 사용)
+  monitor:
+    build: .
+    container_name: monitor
+    environment:
+      - AGENT_HOME=/app/agent_home
+      - AGENT_PORT=15034
+      - AGENT_UPLOAD_DIR=/app/agent_home/upload_files
+      - AGENT_KEY_PATH=/app/agent_home/api_keys
+      - AGENT_LOG_DIR=/app/agent_home/logs
+    volumes:
+      - ./logs:/app/logs
+    tty: true
+    stdin_open: true
+    command: sleep infinity
