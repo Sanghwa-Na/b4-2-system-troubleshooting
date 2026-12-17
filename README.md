@@ -77,7 +77,7 @@ b4-2/
 ```bash
 # 컨테이너 내부에서 사용
 ./monitor.sh <PID> [interval_sec] [output.csv]
-
+# ps aux | grep agent-leak-app | grep -v grep
 # 예시
 ./monitor.sh 1234 1 monitor_log.csv
 # 출력: timestamp,pid,rss_kb,rss_mb,cpu_percent,state,command

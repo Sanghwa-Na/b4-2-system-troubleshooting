@@ -93,7 +93,8 @@ PREV_STIME=0
 while kill -0 "$PID" 2>/dev/null; do
     TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
 
-    # /proc/<pid>/stat에서 정보 읽기 (ps보다 빠르고 상세)
+    # /proc/<pid>/stat에서 정보 읽기 (ps보다 빠르고 상세), 커널이 제공하는 프로세스 상태 저장파일 여기서 파싱해서 csv로 저장
+    # ps -o rss 은 사람 보는 용도 저거는 단순 파일 읽기 용도 
     if [[ -r "/proc/$PID/stat" ]]; then
         STAT_LINE=$(cat "/proc/$PID/stat" 2>/dev/null)
         # stat 필드 파싱 (man proc 참조)
@@ -102,11 +103,11 @@ while kill -0 "$PID" 2>/dev/null; do
         STATE=$(echo "$STAT_LINE" | awk '{print $3}')
         UTIME=$(echo "$STAT_LINE" | awk '{print $14}')
         STIME=$(echo "$STAT_LINE" | awk '{print $15}')
-        RSS_PAGES=$(echo "$STAT_LINE" | awk '{print $24}')
+        RSS_PAGES=$(echo "$STAT_LINE" | awk '{print $24}') #rss 실제 물리 메모리를 차지하고있는
 
         # RSS를 KB로 변환 (페이지 크기 = 4KB)
         RSS_KB=$((RSS_PAGES * 4))
-        RSS_MB=$(echo "scale=2; $RSS_KB / 1024" | bc)
+        RSS_MB=$(echo "scale=2;ㄹ $RSS_KB / 1024" | bc)
 
         # CPU 사용률 계산 (간이 계산: 이전 샘플 대비 증가량 / 간격)
         if [[ $PREV_TIME -gt 0 ]]; then
@@ -114,7 +115,7 @@ while kill -0 "$PID" 2>/dev/null; do
             PREV_TOTAL=$((PREV_UTIME + PREV_STIME))
             DELTA_TIME=$((TOTAL_TIME - PREV_TOTAL))
             # clock ticks per second (보통 100)
-            CLK_TCK=$(getconf CLK_TCK 2>/dev/null || echo 100)
+            CLK_TCK=$(getconf CLK_TCK 2>/dev/null || echo 100) # 클럭 틱 조회하고 없으면 100지정 
             CPU_PCT=$(echo "scale=2; $DELTA_TIME * 100 / ($CLK_TCK * $INTERVAL)" | bc)
         else
             CPU_PCT="0.00"
