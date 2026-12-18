@@ -19,7 +19,8 @@ cd ~/dev/codyssey/b4-2
 ./run-docker.sh no-deadlock  # Deadlock 회피 (MULTI_THREAD_ENABLE=0)
 
 # 3. 결과 확인
-ls logs/           # 6개 테스트 로그 생성됨
+ls logs/           # 테스트 로그 생성됨 (agent_app.log)
+ls logs/monitor/   # 시나리오별 모니터링 CSV 자동 생성
 cat reports/01-oom-crash-report.md
 cat reports/02-cpu-spike-report.md
 cat reports/03-deadlock-report.md
@@ -39,7 +40,7 @@ Commands:
   deadlock        Deadlock 재현 (Hang 발생, Ctrl+C)
   no-deadlock     Deadlock 회피 (정상 동작)
   shell           컨테이너 내부 쉘 진입
-  monitor         모니터 컨테이너 실행
+  monitor         모니터 컨테이너 실행 (수동 모니터링용)
   logs [svc]      로그 실시간 확인
   down            컨테이너 정리
 ```
@@ -53,11 +54,12 @@ b4-2/
 ├── docker-compose.yml      # 8개 서비스 정의
 ├── monitor.sh              # 시스템 관제 스크립트 (/proc 파싱, CSV 출력)
 ├── run-docker.sh           # 테스트 실행 헬퍼
-├── agent_home/             # 실행 필수 디렉터리
+├── agent_home/             # 실행 필수 디렉터리 (컨테이너와 공유)
 │   ├── api_keys/secret.key # agent_api_key_test
 │   ├── upload_files/
-│   └── logs/
-├── logs/                   # 테스트 실행 로그 (자동 생성)
+│   └── logs/               # 앱 로그 (agent_app.log)
+├── logs/                   # 호스트 공유 로그 디렉터리
+│   └── monitor/            # 시나리오별 모니터링 CSV (자동 생성)
 └── reports/                # GitHub Issue 형태 기술 리포트
     ├── 01-oom-crash-report.md
     ├── 02-cpu-spike-report.md
@@ -75,14 +77,30 @@ b4-2/
 ## 모니터링 스크립트
 
 ```bash
-# 컨테이너 내부에서 사용
+# 컨테이너 내부에서 사용 (자동 파일명/경로 지원)
 ./monitor.sh <PID> [interval_sec] [output.csv]
-# ps aux | grep agent-leak-app | grep -v grep
-# 예시
-./monitor.sh 1234 1 monitor_log.csv
-# 출력: timestamp,pid,rss_kb,rss_mb,cpu_percent,state,command
+
+# PID 자동 조회 후 실행 예시
+docker exec -it cpu-test-30 bash
+./monitor.sh $(pgrep -f agent-leak-app) 1
+# → logs/monitor/cpu-30_YYYYMMDD_HHMMSS.csv 자동 생성 (호스트 동기화)
+
+# 수동 파일명 지정
+./monitor.sh 1234 1 /app/monitor/custom_name.csv
+
+# 출력 컬럼: timestamp,pid,rss_kb,rss_mb,cpu_percent,state,command
 # Ctrl+C 시 요약 통계 출력 (min/max/avg/count)
 ```
+
+### 자동 파일명 규칙
+| 환경변수 `MONITOR_SCENARIO` | 생성 파일명 예시 |
+|----------------------------|------------------|
+| `cpu-30` | `cpu-30_20261218_143000.csv` |
+| `oom-100` | `oom-100_20261218_143000.csv` |
+| `deadlock` | `deadlock_20261218_143000.csv` |
+| 미설정 시 | 컨테이너 호스트명 기반 추론 |
+
+> **Mac/Docker Desktop 사용 시**: `stdbuf -oL -eL`로 언버퍼링 실행, `sync`로 강제 플러시 적용됨
 
 ## 환경 변수
 
@@ -93,6 +111,21 @@ b4-2/
 | `MEMORY_LIMIT` | `100~512` | 메모리 제한 (MB) |
 | `CPU_MAX_OCCUPY` | `10~100` | CPU 제한 (%) |
 | `MULTI_THREAD_ENABLE` | `0/1` | 멀티스레드 활성화 |
+| `MONITOR_SCENARIO` | (자동) | 모니터링 파일명 접두사 (예: `cpu-30`, `oom-100`) |
+
+## Mac / Docker Desktop 호환성
+
+| 이슈 | 원인 | 적용된 해결 |
+|------|------|-------------|
+| 실시간 로그 저장 안 됨 | virtiofs/gRPC FUSE 버퍼링 | `stdbuf -oL -eL` (언버퍼링) + `sync` (강제 플러시) |
+| 앱 로그 지연 | stdout 버퍼링 | `stdbuf`로 줄 버퍼링 강제 |
+| 모니터 CSV 지연 | 파일 쓰기 버퍼링 | `monitor.sh`에 `sync` 추가 |
+
+> **권장**: Mac에서 실시간 확인 필요 시 컨테이너 내부 `tail -f` 사용
+```bash
+docker exec -it cpu-test-30 tail -f /app/agent_home/logs/agent_app.log
+docker exec -it cpu-test-30 tail -f /app/monitor/cpu-30_*.csv
+```
 
 ## 요구 사항
 
