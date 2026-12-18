@@ -27,8 +27,9 @@ COPY agent-leak-app /app/agent-leak-app
 COPY monitor.sh /app/monitor.sh
 COPY agent_home /app/agent_home
 
-# 실행 권한 부여 및 소유권 변경 (non-root 사용자)
-RUN chmod +x /app/agent-leak-app /app/monitor.sh \
+# 빈 디렉터리 보장 (git에 안 들어가는 빈 폴더들)
+RUN mkdir -p /app/agent_home/upload_files /app/agent_home/api_keys /app/agent_home/logs \
+    && chmod +x /app/agent-leak-app /app/monitor.sh \
     && chown -R agentuser:agentuser /app
 
 # 필수 환경변수 설정
