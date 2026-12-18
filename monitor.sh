@@ -107,7 +107,7 @@ while kill -0 "$PID" 2>/dev/null; do
 
         # RSS를 KB로 변환 (페이지 크기 = 4KB)
         RSS_KB=$((RSS_PAGES * 4))
-        RSS_MB=$(echo "scale=2;ㄹ $RSS_KB / 1024" | bc)
+        RSS_MB=$(echo "scale=2; $RSS_KB / 1024" | bc)
 
         # CPU 사용률 계산 (간이 계산: 이전 샘플 대비 증가량 / 간격)
         if [[ $PREV_TIME -gt 0 ]]; then

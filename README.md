@@ -8,15 +8,15 @@
 cd ~/dev/codyssey/b4-2
 
 # 1. 이미지 빌드 (최초 1회)
-sudo docker compose build
+./run-docker.sh build
 
 # 2. 장애 시나리오 실행
-sudo ./run-docker.sh oom-100      # OOM Crash 재현 (MEMORY_LIMIT=100)
-sudo ./run-docker.sh oom-300      # OOM 복구 검증 (MEMORY_LIMIT=300)
-sudo ./run-docker.sh cpu-10       # CPU Spike (CPU_MAX_OCCUPY=10%)
-sudo ./run-docker.sh cpu-30       # CPU 안정 (CPU_MAX_OCCUPY=30%)
-sudo ./run-docker.sh deadlock     # Deadlock 재현 (MULTI_THREAD=1, Ctrl+C로 중단)
-sudo ./run-docker.sh no-deadlock  # Deadlock 회피 (MULTI_THREAD=0)
+./run-docker.sh oom-100      # OOM Crash 재현 (MEMORY_LIMIT=100)
+./run-docker.sh oom-300      # OOM 복구 검증 (MEMORY_LIMIT=300)
+./run-docker.sh cpu-10       # CPU Spike (CPU_MAX_OCCUPY=10%)
+./run-docker.sh cpu-30       # CPU 안정 (CPU_MAX_OCCUPY=30%)
+./run-docker.sh deadlock     # Deadlock 재현 (MULTI_THREAD_ENABLE=1, Ctrl+C로 중단)
+./run-docker.sh no-deadlock  # Deadlock 회피 (MULTI_THREAD_ENABLE=0)
 
 # 3. 결과 확인
 ls logs/           # 6개 테스트 로그 생성됨
@@ -70,7 +70,7 @@ b4-2/
 |----------|------|------|------|------|
 | **OOM Crash** | `MEMORY_LIMIT=100` | 12초 후 Self-terminate | MemoryGuard 임계값 미달 | `MEMORY_LIMIT=300`으로 상향 → 캐시 플러시로 복구 |
 | **CPU Spike** | `CPU_MAX_OCCUPY=10` | 빈번한 쿨다운 (15초 주기) | Watchdog 임계값 초과 | `CPU_MAX_OCCUPY=30/50`으로 상향 → 쿨다운 빈도 감소 |
-| **Deadlock** | `MULTI_THREAD=1` | Hang (BLOCKED 무한 대기) | 4 Coffman 조건 모두 충족 | `MULTI_THREAD=0` → 순차 실행으로 회피 |
+| **Deadlock** | `MULTI_THREAD_ENABLE=1` | Hang (BLOCKED 무한 대기) | 4 Coffman 조건 모두 충족 | `MULTI_THREAD_ENABLE=0` → 순차 실행으로 회피 |
 
 ## 모니터링 스크립트
 
@@ -97,6 +97,6 @@ b4-2/
 ## 요구 사항
 
 - Docker / Docker Compose
-- Ubuntu 26.04 호스트 (또는s 호환 Linux)
+- Ubuntu 26.04 호스트 (또는 호환 Linux)
 - sudo 권한 (Docker 소켓 접근)
 
