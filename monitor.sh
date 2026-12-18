@@ -162,6 +162,7 @@ while kill -0 "$PID" 2>/dev/null; do
 
     # CSV 기록
     echo "$TIMESTAMP,$PID,$RSS_KB,$RSS_MB,$CPU_PCT,$STATE,$COMM" >> "$OUTPUT"
+    sync  # Mac(Docker Desktop) 버퍼링 방지: 강제 디스크 플러시
 
     # 실시간 콘솔 출력 (간단 버전)
     printf "\r${BLUE}[%s]${NC} PID:%-6s Mem:%-7s MB CPU:%-6s%% State:%-2s" \

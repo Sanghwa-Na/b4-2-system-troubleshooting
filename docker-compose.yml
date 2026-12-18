@@ -36,7 +36,7 @@ services:
     volumes:
       - ./agent_home:/app/agent_home
       - ./logs/monitor:/app/monitor
-    command: ./agent-leak-app
+    command: stdbuf -oL -eL ./agent-leak-app
 
   # OOM 조치 테스트용 (메모리 300MB) - 자동 실행
   oom-test-300:
@@ -55,7 +55,7 @@ services:
     volumes:
       - ./agent_home:/app/agent_home
       - ./logs/monitor:/app/monitor
-    command: ./agent-leak-app
+    command: stdbuf -oL -eL ./agent-leak-app
 
   # CPU Spike 테스트용 (10%) - 자동 실행
   cpu-test-10:
@@ -74,7 +74,7 @@ services:
     volumes:
       - ./agent_home:/app/agent_home
       - ./logs/monitor:/app/monitor
-    command: ./agent-leak-app
+    command: stdbuf -oL -eL ./agent-leak-app
 
   # CPU Spike 테스트용 (30%) - 자동 실행
   cpu-test-30:
@@ -93,7 +93,7 @@ services:
     volumes:
       - ./agent_home:/app/agent_home
       - ./logs/monitor:/app/monitor
-    command: ./agent-leak-app
+    command: stdbuf -oL -eL ./agent-leak-app
 
   # Deadlock 재현용 - 자동 실행
   deadlock-test:
@@ -112,7 +112,7 @@ services:
     volumes:
       - ./agent_home:/app/agent_home
       - ./logs/monitor:/app/monitor
-    command: ./agent-leak-app
+    command: stdbuf -oL -eL ./agent-leak-app
 
   # Deadlock 회피용 - 자동 실행
   no-deadlock-test:
@@ -131,7 +131,7 @@ services:
     volumes:
       - ./agent_home:/app/agent_home
       - ./logs/monitor:/app/monitor
-    command: ./agent-leak-app
+    command: stdbuf -oL -eL ./agent-leak-app
 
   # 모니터링용 (메인 컨테이너에 붙어서 사용)
   monitor:
