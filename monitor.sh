@@ -9,7 +9,30 @@ set -euo pipefail
 
 PID="${1:-}"
 INTERVAL="${2:-1}"
-OUTPUT="${3:-monitor_$(date +%Y%m%d_%H%M%S).csv}"
+
+# 시나리오 이름 결정 (우선순위: 환경변수 > 컨테이너 호스트명 > unknown)
+SCENARIO="${MONITOR_SCENARIO:-}"
+if [[ -z "$SCENARIO" ]]; then
+    hostname=$(cat /etc/hostname 2>/dev/null || echo "")
+    if [[ "$hostname" =~ ^(oom|cpu|deadlock|no-deadlock)-test ]]; then
+        SCENARIO="${BASH_REMATCH[1]}"
+    elif [[ "$hostname" == "monitor" ]]; then
+        SCENARIO="monitor"
+    else
+        SCENARIO="unknown"
+    fi
+fi
+
+# 3번째 인자 없으면 자동 경로 결정 (시나리오별 파일명)
+if [[ -n "${3:-}" ]]; then
+    OUTPUT="$3"
+elif [[ -d "/app/monitor" && -w "/app/monitor" ]]; then
+    # 도커 환경: 마운트된 볼륨에 저장 (시나리오명_날짜.csv)
+    OUTPUT="/app/monitor/${SCENARIO}_$(date +%Y%m%d_%H%M%S).csv"
+else
+    # 로컬 실행: 현재 디렉토리
+    OUTPUT="${SCENARIO}_$(date +%Y%m%d_%H%M%S).csv"
+fi
 
 # 색상 정의
 RED='\033[0;31m'
